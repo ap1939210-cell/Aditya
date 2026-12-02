@@ -1,0 +1,44 @@
+{
+  "id": "/",
+  "name": "Medimo 4.1 | Universal Life-Shield",
+  "short_name": "Medimo SOS",
+  "description": "3D Mobile Hospital, 112 Police, 108 Ambulance & Family Emergency Shield",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#060b14",
+  "theme_color": "#00f0ff",
+  "orientation": "portrait-primary",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["medical", "health", "navigation"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "1-Tap Highway Crash SOS",
+      "short_name": "Crash SOS",
+      "description": "Launch immediate ALS + Dial 112 trauma dispatch",
+      "url": "/?mode=sos",
+      "icons": [
+        {
+          "src": "/pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

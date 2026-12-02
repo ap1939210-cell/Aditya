@@ -2,9 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Medimo 4.1 | Universal Life-Shield &amp; 3D Trauma Dispatch</title>
   <meta name="description" content="Universal emergency response and 3D mobile hospital command dashboard for Greater Noida &amp; Yamuna Expressway." />
+  <meta name="theme-color" content="#060b14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Medimo SOS" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" />
   <style>
     :root {
@@ -881,6 +890,78 @@
     .maplibregl-ctrl-group button {
       filter: invert(1) hue-rotate(180deg);
     }
+
+    /* PWA Install Button, Modal & Offline Toast */
+    .btn-install-pwa {
+      border-color: rgba(0, 240, 255, 0.65);
+      background: linear-gradient(180deg, rgba(0, 240, 255, 0.24), rgba(0, 168, 255, 0.28));
+      color: #e0f2fe;
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.22);
+    }
+    .btn-install-pwa:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.42);
+    }
+
+    .pwa-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(3, 7, 15, 0.8);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .pwa-modal-backdrop.open { display: flex; }
+
+    .pwa-modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: #0b1426;
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.75);
+    }
+
+    .pwa-modal-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .pwa-step-box {
+      background: rgba(6, 11, 20, 0.85);
+      border: 1px solid rgba(0, 230, 118, 0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+
+    .offline-toast {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 75;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(180, 83, 9, 0.94);
+      border: 1px solid rgba(255, 176, 32, 0.8);
+      color: #fffbeb;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 11.5px;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+    }
+    .offline-toast.active { display: flex; }
   </style>
 </head>
 <body>
@@ -889,7 +970,9 @@
     <!-- TOP HEADER & UNIVERSAL SITUATION TRIGGERS -->
     <header class="top-header">
       <div class="brand-wrap">
-        <div class="brand-icon">🛡️</div>
+        <div class="brand-icon">
+          <img src="/icon.svg" alt="Medimo 4.1 Medical Lab Icon" width="28" height="28" style="display:block; border-radius:6px;" />
+        </div>
         <div>
           <div class="brand-title-row">
             <h1 class="brand-title">MEDIMO 4.1 <span>| UNIVERSAL LIFE-SHIELD &amp; 3D DISPATCH</span></h1>
@@ -905,6 +988,7 @@
         <a href="tel:112" class="cmd-btn btn-police" id="btnPoliceSos">🛡️ Citizen SOS / Call 112</a>
         <a href="tel:108" class="cmd-btn btn-crash" id="btnHeader108">🚑 Call 108 Ambulance</a>
         <button type="button" class="cmd-btn btn-meds" id="btnMeds">💊 Crash-Cart Medicines</button>
+        <button type="button" class="cmd-btn btn-install-pwa" id="btnPwaInstall">📲 Install App</button>
         <button type="button" class="cmd-btn btn-reset" id="btnReset">🔄 Reset System</button>
       </div>
     </header>
@@ -1954,7 +2038,114 @@
         beep(540, 0.14, 0.045);
         addLog('SYSTEM RESET: All animations, timers, vitals, medicines, and 3D map restored to standby.', 'info');
       });
+
+      // ==========================================================
+      // 9. SERVICE WORKER REGISTRATION, PWA INSTALL & OFFLINE
+      // ==========================================================
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker
+            .register('/sw.js', { scope: '/' })
+            .catch((err) => {
+              console.warn('Service Worker registration failed:', err);
+            });
+        });
+      }
+
+      const btnPwaInstall = document.getElementById('btnPwaInstall');
+      const pwaGuideModal = document.getElementById('pwaGuideModal');
+      const pwaGuideText = document.getElementById('pwaGuideText');
+      const offlineToast = document.getElementById('offlineToast');
+      let deferredInstallPrompt = null;
+
+      const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+      const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+      if (isStandalone && btnPwaInstall) {
+        btnPwaInstall.style.display = 'none';
+      } else if (isIOS && btnPwaInstall) {
+        btnPwaInstall.textContent = '📲 Install on iOS';
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (btnPwaInstall && !isStandalone) {
+          btnPwaInstall.style.display = 'inline-flex';
+          btnPwaInstall.textContent = '📲 Install App';
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (btnPwaInstall) btnPwaInstall.style.display = 'none';
+        addLog('PWA INSTALLED: Medimo 4.1 added to device home screen in standalone mode.', 'success');
+      });
+
+      if (btnPwaInstall) {
+        btnPwaInstall.addEventListener('click', async () => {
+          if (deferredInstallPrompt) {
+            await deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+              btnPwaInstall.style.display = 'none';
+              deferredInstallPrompt = null;
+            }
+            return;
+          }
+          if (isIOS) {
+            pwaGuideText.innerHTML =
+              '<strong>iPhone / iPad (Safari):</strong><br/>1. Tap the <strong>Share</strong> button in the Safari toolbar.<br/>2. Scroll down and tap <strong>Add to Home Screen</strong>.<br/>3. Tap <strong>Add</strong> to launch Medimo 4.1 full-screen.';
+          } else {
+            pwaGuideText.innerHTML =
+              '<strong>Android (Chrome) / Desktop:</strong><br/>1. Open your browser menu (<strong>⋮</strong>) and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.<br/>2. On iPhone Safari, tap <strong>Share → Add to Home Screen</strong>.';
+          }
+          pwaGuideModal.classList.add('open');
+        });
+      }
+
+      document.getElementById('btnClosePwaGuide').addEventListener('click', () => {
+        pwaGuideModal.classList.remove('open');
+      });
+
+      function syncOnlineState() {
+        if (!offlineToast) return;
+        if (navigator.onLine) {
+          offlineToast.classList.remove('active');
+        } else {
+          offlineToast.classList.add('active');
+          addLog('OFFLINE MODE ACTIVE: Using cached PWA assets & 2G/5G SMS emergency mesh.', 'info');
+        }
+      }
+      window.addEventListener('online', syncOnlineState);
+      window.addEventListener('offline', syncOnlineState);
+      syncOnlineState();
     })();
   </script>
+
+  <!-- PWA INSTALL GUIDE MODAL (iOS & FALLBACK) -->
+  <div class="pwa-modal-backdrop" id="pwaGuideModal" role="dialog" aria-modal="true" aria-labelledby="pwaGuideTitle">
+    <div class="pwa-modal-card">
+      <div class="pwa-modal-head">
+        <img src="/pwa-192x192.png" alt="Medimo 4.1 App Icon" width="44" height="44" style="border-radius:10px; border:1px solid rgba(0,240,255,0.4);" />
+        <div>
+          <h3 id="pwaGuideTitle" style="font-size:14.5px; font-weight:800; color:#fff;">Install Medimo 4.1 App</h3>
+          <p style="font-size:11.5px; color:var(--emerald);">Android &amp; iOS Standalone Trauma Dispatch</p>
+        </div>
+      </div>
+      <div class="pwa-step-box" id="pwaGuideText"></div>
+      <button type="button" class="cmd-btn btn-install-pwa" id="btnClosePwaGuide" style="width:100%; justify-content:center;">
+        Got It
+      </button>
+    </div>
+  </div>
+
+  <!-- OFFLINE CONNECTIVITY INDICATOR -->
+  <div class="offline-toast" id="offlineToast" role="status">
+    <span class="blink-dot" style="background:#fffbeb;"></span>
+    <span>Offline Mode — Cached Dashboard &amp; 2G SMS Ready</span>
+  </div>
 </body>
 </html>
