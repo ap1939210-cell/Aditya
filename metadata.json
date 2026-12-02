@@ -1,0 +1,6 @@
+{
+  "name": "Medimo 4.1 | 3D Mobile Hospital & Trauma Dispatch Operations",
+  "description": "Interactive 3D Medical Command Center & Trauma Dispatch Operations for the Greater Noida & Yamuna Expressway Pilot Corridor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
