@@ -3,35 +3,64 @@
   "name": "Medimo 4.1 | Universal Life-Shield",
   "short_name": "Medimo SOS",
   "description": "3D Mobile Hospital, 112 Police, 108 Ambulance & Family Emergency Shield",
-  "start_url": "/",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "portrait",
   "background_color": "#060b14",
   "theme_color": "#00f0ff",
-  "orientation": "portrait-primary",
-  "lang": "en",
+  "categories": ["medical", "health", "navigation", "utilities"],
   "dir": "ltr",
-  "categories": ["medical", "health", "navigation"],
+  "lang": "en-IN",
   "icons": [
     {
       "src": "/pwa-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/pwa-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshot-wide.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Medimo 4.1 3D Trauma Corridor Desktop Command Center"
+    },
+    {
+      "src": "/screenshot-narrow.png",
+      "sizes": "720x1280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Medimo SOS Mobile Emergency Dispatch & 112/108 Shield"
     }
   ],
   "shortcuts": [
     {
-      "name": "1-Tap Highway Crash SOS",
-      "short_name": "Crash SOS",
-      "description": "Launch immediate ALS + Dial 112 trauma dispatch",
-      "url": "/?mode=sos",
+      "name": "Call 112 Police",
+      "short_name": "Call 112",
+      "description": "Launch Citizen SOS & Dial 112 Police PCR Corridor",
+      "url": "/?action=112",
       "icons": [
         {
           "src": "/pwa-192x192.png",
@@ -39,6 +68,25 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "Call 108 Ambulance",
+      "short_name": "Call 108",
+      "description": "Launch ALS Mobile Hospital & Dial 108 Corridor",
+      "url": "/?action=108",
+      "icons": [
+        {
+          "src": "/pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+medimo",
+      "url": "/?sos=%s"
     }
   ]
 }

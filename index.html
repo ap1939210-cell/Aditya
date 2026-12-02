@@ -2122,6 +2122,22 @@
       window.addEventListener('online', syncOnlineState);
       window.addEventListener('offline', syncOnlineState);
       syncOnlineState();
+
+      // Handle PWA shortcuts & web+medimo protocol handler URL params
+      const launchParams = new URLSearchParams(window.location.search);
+      const launchAction = launchParams.get('action');
+      const launchSos = launchParams.get('sos');
+      if (launchAction === '112') {
+        showCommBanner('🚓 SHORTCUT LAUNCHED: Dial 112 Police PCR Corridor ready — Tap Call 112 to place real call.', 'police');
+        launchPolicePcr('PWA Shortcut 112');
+      } else if (launchAction === '108') {
+        showCommBanner('🚑 SHORTCUT LAUNCHED: ALS 108 Ambulance Corridor ready — Tap Call 108 to place real call.', 'family');
+        launchAmbulance('PWA Shortcut 108');
+      } else if (launchSos) {
+        showCommBanner('🚨 MEDIMO SOS PROTOCOL TRIGGERED: Dual 108 ALS + 112 Police Corridor activated.', 'family');
+        launchAmbulance('Protocol SOS');
+        launchPolicePcr('Protocol SOS');
+      }
     })();
   </script>
 
