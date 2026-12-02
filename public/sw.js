@@ -1,24 +1,25 @@
-const CACHE_NAME = 'medimo-sos-v2';
+const CACHE_NAME = 'medimo-sos-v3';
 const CORE_ASSETS = [
   '/',
-  '/?source=pwa',
   '/index.html',
   '/manifest.json',
   '/icon.svg',
   '/apple-touch-icon.png',
   '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/pwa-maskable-192x192.png',
-  '/pwa-maskable-512x512.png',
-  '/screenshot-wide.png',
-  '/screenshot-narrow.png'
+  '/pwa-512x512.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then((cache) =>
+        Promise.allSettled(
+          CORE_ASSETS.map((url) =>
+            cache.add(new Request(url, { cache: 'reload' }))
+          )
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -48,7 +49,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests: network-first with cached app shell fallback
+  // Never intercept sw.js itself so browser updates always fetch fresh SW
+  if (requestUrl.origin === self.location.origin && requestUrl.pathname === '/sw.js') {
+    return;
+  }
+
+  // Navigation requests: network-first with cached shell fallback
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
@@ -60,16 +66,33 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(() =>
-          caches.match('/index.html').then((cached) => cached || caches.match('/'))
+          caches
+            .match('/index.html')
+            .then((cached) => cached || caches.match('/'))
+            .then((fallback) => fallback || new Response('Offline', { status: 503, statusText: 'Offline' }))
         )
     );
     return;
   }
 
-  // Static & CDN assets: cache-first with background refresh
+  // Static & CDN assets: cache-first with safe network fallback
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
-      const networkFetch = fetch(event.request)
+      if (cachedResponse) {
+        fetch(event.request)
+          .then((networkResponse) => {
+            if (
+              networkResponse &&
+              (networkResponse.status === 200 || networkResponse.type === 'opaque')
+            ) {
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse.clone()));
+            }
+          })
+          .catch(() => {});
+        return cachedResponse;
+      }
+
+      return fetch(event.request)
         .then((networkResponse) => {
           if (
             networkResponse &&
@@ -80,14 +103,11 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => cachedResponse);
-
-      return cachedResponse || networkFetch;
+        .catch(() => new Response('', { status: 504, statusText: 'Offline' }));
     })
   );
 });
 
-// Background Sync: flush queued offline emergency SOS / vitals telemetry
 self.addEventListener('sync', (event) => {
   if (event.tag === 'medimo-sos-sync') {
     event.waitUntil(
@@ -96,7 +116,6 @@ self.addEventListener('sync', (event) => {
   }
 });
 
-// Periodic Background Sync: keep cached emergency corridor shell fresh
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'medimo-corridor-refresh') {
     event.waitUntil(
@@ -108,7 +127,6 @@ self.addEventListener('periodicsync', (event) => {
   }
 });
 
-// Push Notifications: emergency ALS / Police PCR / family shield alerts
 self.addEventListener('push', (event) => {
   let payload = {
     title: 'Medimo 4.1 | Emergency Dispatch Alert',
